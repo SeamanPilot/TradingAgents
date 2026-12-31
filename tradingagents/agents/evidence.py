@@ -18,4 +18,7 @@ def fundamentals_section(state) -> str:
     if not report:
         return ""
     return ("**Fundamentals Report** (the source for company figures; it outranks the debate's "
-            f"account of them):\n{report}\n\n---\n\n")
+            "account of them. The market, news and sentiment reports are not shown here, and the debate "
+            "cites them too, for prices, rates, recent filings and events. A figure is not wrong because "
+            "this report lacks it: weigh it, and say it comes from the debate):\n"
+            f"{report}\n\n---\n\n")

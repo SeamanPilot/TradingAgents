@@ -103,6 +103,15 @@ def test_headings_without_punctuation_or_split_over_lines_are_found(edgar):
 
 
 @pytest.mark.unit
+def test_a_note_numbered_in_brackets_is_found(edgar):
+    """Whirlpool heads its notes "(6) COMMITMENTS AND CONTINGENCIES"."""
+    edgar["page"] = (edgar["page"].replace("Note 11 - Commitments", "(11)    Commitments")
+                     .replace("Note 12 - Shareholders", "(12)    Shareholders"))
+    note = _part(sec_reports.get_periodic_report("NVDA", "2026-12-30"), "Note on contingencies and litigation")
+    assert "reasonably possible" in note and "repurchased" not in note
+
+
+@pytest.mark.unit
 def test_a_long_section_keeps_what_matters_and_says_it_was_cut(edgar):
     filler = "<p>We operate in a competitive industry.</p>" * 3000
     edgar["page"] = REPORT.replace("{risks}", filler + "<p>Our committee is investigating export violations.</p>")
