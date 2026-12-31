@@ -40,6 +40,11 @@ def test_the_managers_read_the_fundamentals_report_itself(create):
     assert "Fundamentals Report" not in _prompt(create, _state(fundamentals_report=""))
 
 
+def test_a_figure_from_another_report_is_not_dropped():
+    """A decision threw out a real debt buyback because this report did not have it."""
+    assert "not wrong because this report lacks it" in fundamentals_section(_state())
+
+
 def test_the_trader_gets_the_same_rules():
     assert "amounts the company owes" in _prompt(create_trader, _state())
 

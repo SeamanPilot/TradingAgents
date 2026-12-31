@@ -19,7 +19,7 @@ _FORMS = ("10-Q", "10-K")
 _MAX_HEADING = 160
 _ITEM = re.compile(r"^(?:part\s+i+\W+)?item\s*\d+[a-c]?\s*(?:[.:|\u2014\u2013-]|\s(?-i:[A-Z])|$)", re.IGNORECASE)
 _STOP = re.compile(r"^(?:part\s+i+\b|signatures?\W*$)", re.IGNORECASE)
-_NOTE = re.compile(r"^(?:note\s*(?P<a>\d{1,2})\W+|(?P<b>\d{1,2})\s*[.:|)\u2014\u2013-]+\s*)[a-z]", re.IGNORECASE)
+_NOTE = re.compile(r"^(?:note\s*(?P<a>\d{1,2})\W+|\(?(?P<b>\d{1,2})\s*[.:|)\u2014\u2013-]+\s*)[a-z]", re.IGNORECASE)
 _PAGE_FURNITURE = re.compile(r"^(?:\d{1,3}|table of contents)$", re.IGNORECASE)
 
 # Long sections keep their opening and the paragraphs on what can hurt suddenly.
@@ -27,7 +27,7 @@ _KEEP = re.compile(
     r"investigat|subpoena|grand jury|class action|derivative (?:suit|action|complaint)|lawsuit|complaint|"
     r"material weakness|not effective|restat|no longer be relied|reasonably possible|penalt|"
     r"export control|sanction|antitrust|going concern|default|covenant|impairment|"
-    r"customers? (?:accounted|represent)|concentration|cybersecurity incident",
+    r"customers? (?:accounted|represent)|concentration|cybersecurity incident|assessments?\b|guarantee",
     re.IGNORECASE,
 )
 
