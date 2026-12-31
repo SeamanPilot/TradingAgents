@@ -15,6 +15,7 @@ from tradingagents.agents.context import (
     get_language_instruction,
     get_portfolio_context_from_state,
 )
+from tradingagents.agents.evidence import EVIDENCE_RULES, fundamentals_section
 from tradingagents.agents.rating import parse_rating
 from tradingagents.agents.schemas import PortfolioDecision, render_pm_decision
 from tradingagents.agents.structured import NO_EXTERNAL_TOOLS, bind_structured, invoke_structured
@@ -54,7 +55,11 @@ def create_portfolio_manager(llm):
 - **Underweight**: Reduce exposure, take partial profits
 - **Sell**: Exit position or avoid entry
 
-**Context:**
+{EVIDENCE_RULES}
+
+---
+
+{fundamentals_section(state)}**Context:**
 - Research Manager's investment plan: **{research_plan}**
 - Trader's transaction proposal: **{trader_plan}**
 {lessons_line}
@@ -72,6 +77,8 @@ Write these sections, in this order, starting with the rating on its own line:
 - **Rating**: exactly one of Buy / Overweight / Hold / Underweight / Sell
 - **Executive Summary**: the call and how to act on it
 - **Investment Thesis**: the evidence that decided it, and what would change it
+- **Valuation Assumption**: the forecast the valuation rests on, and what the P/E is if the lowest estimate proves right
+- **Price Target** and **Target Basis**: a target only with the calculation or chart level behind it, and its upside against the loss at the stop
 
 {NO_EXTERNAL_TOOLS}{get_language_instruction()}"""
 
