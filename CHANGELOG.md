@@ -23,6 +23,7 @@ Changes that need action when upgrading are listed under "Upgrading from" in the
 ### Changed
 
 - Ollama models run through Ollama's own chat API with a 65,536-token window (`ollama_num_ctx`, `TRADINGAGENTS_OLLAMA_NUM_CTX`), which overrides a model's own `num_ctx`. A prompt or reply that does not fit stops the run with a message; before, Ollama could drop the start of it without saying so. New dependency: `langchain-ollama`.
+- A price of zero or less from a model counts as not provided, and a sentiment report that stops in the middle of bold text is asked for again.
 - The bull, bear and risk debaters read the analyst reports at the start of their prompt, ahead of their instructions, on every provider.
 
 ## [0.7.1] — 2026-10-27
