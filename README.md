@@ -394,6 +394,12 @@ tradingagents backtest NVDA,AAPL --start 2026-06-01 --end 2026-08-01 --every 7
 
 Each cell is scored on realized alpha against the instrument's regional benchmark, grouped by rating. A decision is entered at the first close after its date, because a run reads news published after that day's close. Your own memory log is never written to, and re-running the same grid with `run_id=result.run_id` skips the cells that already ran, so an interrupted sweep continues where it stopped.
 
+`tradingagents score` reads the ratings already logged and compares them with later prices over 5, 20 and 60 trading days. It calls no model. Each stock is compared with its benchmark and with the average of the other stocks rated on the same date, so a rising sector does not pass for a good rating. Without `--run-id` it scores your own runs.
+
+```bash
+tradingagents score --run-id my-test --csv scores.csv
+```
+
 ## Reproducibility
 
 TradingAgents is LLM-driven, so two runs of the same ticker and date can differ. This is expected for a research tool built on language models, not a defect. The variation comes from a few distinct sources, and it helps to separate them.

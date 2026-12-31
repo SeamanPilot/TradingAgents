@@ -18,6 +18,7 @@ Changes that need action when upgrading are listed under "Upgrading from" in the
 - The Fundamentals Analyst reads the legal, risk and controls sections of the latest 10-Q or 10-K, sees major events reported since the earnings release, and compares periods of different length per week. (`get_periodic_report`, `compare_period_growth`, `periodic_reports` in `data_vendors`)
 - The Fundamentals Analyst reads analysts' estimates with their range and revisions, computes the operating profit that guidance implies, states what the forward P/E assumes, and reports future commitments with their amounts. (`get_analyst_estimates`, `compute_guided_profit`, `analyst_estimates` in `data_vendors`)
 - Claude runs cost less: the analysts' tool loops and the reports the five debaters share are read from Anthropic's prompt cache instead of being paid for in full each time. The run's status line shows how many input tokens came from the cache. Only Anthropic's own API is asked to cache.
+- `tradingagents score` compares logged ratings with later prices over several windows, against the benchmark and against the other stocks rated on the same date, without calling a model.
 
 ### Changed
 
