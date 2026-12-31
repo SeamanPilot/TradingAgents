@@ -12,10 +12,9 @@ import re
 from datetime import date, datetime, timedelta
 
 from tradingagents.dataflows.errors import VendorUnavailableError
-from tradingagents.dataflows.vendors import sec_earnings, sec_edgar
+from tradingagents.dataflows.vendors import sec_documents, sec_edgar
 
 _WINDOW_DAYS = 90
-_DOCUMENT_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/{name}"
 
 _ITEMS = {
     "1.01": "Material agreement signed",
@@ -52,6 +51,9 @@ _MAX_READ = 12
 _MAX_LISTED = 40
 _MAX_BODY_CHARS = 3_500
 _MAX_EXHIBIT_CHARS = 6_000
+# Events shown beside an earnings release, which they may have overtaken.
+_MAX_BRIEF = 4
+_MAX_BRIEF_CHARS = 1_200
 
 # A company that cannot file its accounts on time must say so, and why.
 _LATE_FORMS = {"NT 10-K", "NT 10-Q", "NT 20-F"}
@@ -75,8 +77,8 @@ def _filings(cik: str, since: str, as_of_date: str) -> list[dict]:
     """Every filing dated within the window, newest first."""
     found = [
         filing
-        for table in sec_earnings._filing_tables(cik, as_of_date, since)
-        for filing in sec_earnings._rows(table)
+        for table in sec_documents.filing_tables(cik, as_of_date, since)
+        for filing in sec_documents.rows(table)
         if since <= filing["filed"] <= as_of_date
     ]
     return sorted(found, key=lambda f: f["filed"], reverse=True)
@@ -119,23 +121,20 @@ def _reason(text: str) -> str:
     return "\n".join(lines[start:])
 
 
-def _read(cik: str, filing: dict) -> str:
+def _read(cik: str, filing: dict, limit: int = _MAX_BODY_CHARS, exhibit: bool = True) -> str:
     """The text of one 8-K, with the start of its press release if it has one."""
-    folder = filing["accession"].replace("-", "")
     parts = []
     try:
-        url = _DOCUMENT_URL.format(cik=int(cik), folder=folder, name=filing["document"])
         extract = _reason if filing["form"] in _LATE_FORMS else _body
-        body = extract(sec_earnings._to_text(sec_edgar._fetch_text(url))) if filing["document"] else ""
+        body = extract(sec_documents.to_text(sec_edgar._fetch_text(sec_documents.document_url(cik, filing)))) if filing["document"] else ""
         if body:
-            parts.append(_cut(body, _MAX_BODY_CHARS))
-        if "2.02" not in _items(filing):
-            index = sec_earnings._ARCHIVE_URL.format(cik=int(cik), folder=folder,
-                                                     accession=filing["accession"])
-            link = sec_earnings._release_link(sec_edgar._fetch_text(index))
-            exhibit = sec_earnings._to_text(sec_edgar._fetch_text(link)) if link else ""
-            if exhibit:
-                parts.append("Attached exhibit:\n" + _cut(exhibit, _MAX_EXHIBIT_CHARS))
+            parts.append(_cut(body, limit))
+        if exhibit and "2.02" not in _items(filing):
+            index = sec_documents.index_url(cik, filing["accession"])
+            link = sec_documents.release_link(sec_edgar._fetch_text(index))
+            release = sec_documents.to_text(sec_edgar._fetch_text(link)) if link else ""
+            if release:
+                parts.append("Attached exhibit:\n" + _cut(release, _MAX_EXHIBIT_CHARS))
     except VendorUnavailableError:
         # The date and kind of event stand without the text, so the rest goes on.
         parts.append("[Part or all of this filing could not be read. Its content is unknown.]")
@@ -148,6 +147,23 @@ def _heading(filing: dict) -> str:
     names = [f"{item} {_ITEMS.get(item, 'Other item')}" for item in _items(filing) if item != "9.01"]
     event = f", event dated {filing['event']}" if filing["event"] else ""
     return f"Filed {filing['filed']} ({filing['form']}{event}): {'; '.join(names) or 'no item given'}"
+
+
+def events_since(cik: str, filed: str, as_of_date: str) -> str:
+    """Major events reported after a date, oldest first, in brief; "" if there are none."""
+    major = [f for f in _filings(cik, filed, as_of_date)
+             if f["form"] in ("8-K", "8-K/A") and f["filed"] > filed and _MAJOR.intersection(_items(f))]
+    return "\n".join(
+        f"{_heading(f)}\n{_read(cik, f, _MAX_BRIEF_CHARS, exhibit=False)}" for f in reversed(major[:_MAX_BRIEF])
+    )
+
+
+def _late_report_filed(notice: dict, filings: list[dict]) -> str:
+    """Whether the report a late-filing notice was about has come in since."""
+    form = notice["form"].removeprefix("NT ")
+    filed = min((f["filed"] for f in filings if f["form"] == form and f["filed"] >= notice["filed"]), default="")
+    return (f"[The late {form} was filed on {filed}. It is no longer pending.]" if filed
+            else f"[No {form} filed since, as of the analysis date.]")
 
 
 def get_company_filings(ticker: str, as_of_date: str | None = None) -> str:
@@ -179,6 +195,8 @@ def get_company_filings(ticker: str, as_of_date: str | None = None) -> str:
         out.append(f"## {_heading(filing)}")
         if filing["accession"] in read:
             out.append(_read(cik, filing))
+            if filing["form"] in _LATE_FORMS:
+                out.append(_late_report_filed(filing, filings))
         elif set(_items(filing)) <= _NOT_READ:
             out.append("[Earnings release or exhibits only. Not repeated here.]")
         else:

@@ -32,6 +32,9 @@ from tradingagents.dataflows.vendors.sec_edgar import (
 from tradingagents.dataflows.vendors.sec_filings import (
     get_company_filings as get_sec_company_filings,
 )
+from tradingagents.dataflows.vendors.sec_reports import (
+    get_periodic_report as get_sec_periodic_report,
+)
 from tradingagents.dataflows.vendors.yahoo.fundamentals import (
     get_balance_sheet as get_yfinance_balance_sheet,
     get_cashflow as get_yfinance_cashflow,
@@ -82,6 +85,12 @@ TOOLS_CATEGORIES = {
             "get_company_filings",
         ]
     },
+    "periodic_reports": {
+        "description": "Legal, risk and controls sections of the latest 10-Q or 10-K",
+        "tools": [
+            "get_periodic_report",
+        ]
+    },
     "news_data": {
         "description": "News and insider data",
         "tools": [
@@ -109,7 +118,8 @@ TOOLS_CATEGORIES = {
 # sentinel instead of aborting the run (a bad LLM-supplied indicator, a missing
 # key, or a network blip should not crash an analysis over flavour data). Core
 # categories (prices, fundamentals, news) still raise so a broken primary is loud.
-OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets", "earnings_releases", "company_filings"}
+OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets", "earnings_releases", "company_filings",
+                       "periodic_reports"}
 
 # Mapping of methods to their vendor-specific implementations
 VENDOR_METHODS = {
@@ -150,6 +160,10 @@ VENDOR_METHODS = {
     # company_filings
     "get_company_filings": {
         "sec_edgar": get_sec_company_filings,
+    },
+    # periodic_reports
+    "get_periodic_report": {
+        "sec_edgar": get_sec_periodic_report,
     },
     # news_data
     "get_news": {

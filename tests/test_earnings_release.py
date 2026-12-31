@@ -15,14 +15,14 @@ TICKERS = {"0": {"cik_str": 1045810, "ticker": "NVDA", "title": "NVIDIA CORP"}}
 def _table(*rows):
     form, filed, items, accession = zip(*rows, strict=True) if rows else ((), (), (), ())
     return {"form": list(form), "filingDate": list(filed), "items": list(items),
-            "accessionNumber": list(accession)}
+            "accessionNumber": list(accession), "primaryDocument": ["main.htm"] * len(rows)}
 
 
 NOVEMBER = ("8-K", "2026-11-17", "2.02,9.01", "0001045810-26-000088")
 AUGUST = ("8-K", "2026-08-26", "2.02,9.01", "0001045810-26-000070")
 SUBMISSIONS = {"filings": {
     "recent": _table(
-        ("8-K", "2026-12-10", "5.02", "0001045810-26-000095"),      # not results
+        ("8-K", "2026-12-10", "5.02", "0001045810-26-000095"),      # not results, but later
         ("4", "2026-12-01", "", "0001045810-26-000091"),
         NOVEMBER,
         ("10-Q", "2026-11-17", "", "0001045810-26-000089"),
@@ -49,7 +49,8 @@ RELEASE = """<html><head><style>p {color: red}</style></head><body>
 def edgar(monkeypatch, tmp_path):
     """EDGAR offline; returns the pages by the end of their address, to edit."""
     monkeypatch.setattr(sec_edgar, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    pages = {"-index.htm": INDEX, "pr.htm": RELEASE, "cfo.htm": "<p>CFO commentary</p>"}
+    pages = {"-index.htm": INDEX, "pr.htm": RELEASE, "cfo.htm": "<p>CFO commentary</p>",
+             "main.htm": "<p>Item 5.02 Officers.</p><p>The board reinstated the chief executive.</p>"}
 
     def fetch_json(url):
         if "company_tickers" in url:
@@ -97,6 +98,13 @@ def test_no_release_says_so_without_claiming_no_guidance(edgar, ticker, as_of_da
     out = sec_earnings.get_earnings_release(ticker, as_of_date)
     assert out.startswith(f"No earnings release for {ticker}")
     assert "does not mean the company gave none" in out
+
+
+@pytest.mark.unit
+def test_events_since_the_release_are_shown_before_it(edgar):
+    out = sec_earnings.get_earnings_release("NVDA", "2026-12-30")
+    assert out.index("these are current") < out.index("The board reinstated") < out.index("Outlook for")
+    assert "reinstated" not in sec_earnings.get_earnings_release("NVDA", "2026-12-09")
 
 
 @pytest.mark.unit
