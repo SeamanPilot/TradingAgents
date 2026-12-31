@@ -76,6 +76,7 @@ INSTRUMENT_TOOLS = [
     tools.get_fundamentals, tools.get_balance_sheet, tools.get_cashflow,
     tools.get_income_statement, tools.get_news, tools.get_insider_transactions,
     tools.get_earnings_release, tools.get_company_filings, tools.get_periodic_report,
+    tools.get_analyst_estimates,
 ]
 
 

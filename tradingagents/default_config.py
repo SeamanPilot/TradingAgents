@@ -164,6 +164,7 @@ def build_default_config() -> dict:
             "earnings_releases": "sec_edgar",    # Options: sec_edgar (keyless, US filers)
             "company_filings": "sec_edgar",      # Options: sec_edgar (keyless, US filers)
             "periodic_reports": "sec_edgar",     # Options: sec_edgar (keyless, US filers)
+            "analyst_estimates": "yfinance",     # Options: yfinance (runs dated today only)
             "news_data": "yfinance",             # Options: alpha_vantage, yfinance
             "macro_data": "fred",                # Options: fred (needs FRED_API_KEY)
             "prediction_markets": "polymarket",  # Options: polymarket (keyless)

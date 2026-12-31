@@ -222,6 +222,70 @@ def compare_period_growth(
 
 
 @tool
+def get_analyst_estimates(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """
+    Retrieve analysts' EPS and revenue estimates for the current and next quarter
+    and fiscal year: range, number of analysts, revisions over 90 days, and the
+    P/E on each year's estimates. Withheld when the analysis date is in the past.
+    Uses the configured analyst_estimates vendor.
+    Returns:
+        str: The estimates as tables, with the period each covers
+    """
+    return route_to_vendor("get_analyst_estimates", ticker, trade_date or None)
+
+
+@tool
+def compute_guided_profit(
+    revenue_low: Annotated[float, "Low end of guided revenue"],
+    revenue_high: Annotated[float, "High end of guided revenue, same unit"],
+    gross_margin_low: Annotated[float, "Low end of guided gross margin in percent, e.g. 71.0"],
+    gross_margin_high: Annotated[float, "High end of guided gross margin in percent, e.g. 72.0"],
+    operating_expenses_low: Annotated[float, "Low end of guided operating expenses, same unit as revenue"],
+    operating_expenses_high: Annotated[float, "High end; repeat the low end if one figure is guided"],
+    guided_weeks: Annotated[float, "Weeks in the guided quarter, 13 or 14"],
+    latest_operating_income: Annotated[float, "Latest quarter's reported operating income, same unit and basis (GAAP or non-GAAP)"],
+    latest_weeks: Annotated[float, "Weeks in the latest quarter, usually 13"],
+) -> str:
+    """
+    Compute the operating profit a company's own guidance implies (revenue times
+    gross margin, less operating expenses) and compare it per week with the
+    latest quarter. Only for a company that guides all three; never estimate one.
+    Returns:
+        str: Implied operating profit at the low end, midpoint and high end
+    """
+    if min(revenue_low, guided_weeks, latest_weeks) <= 0:
+        return "Guided profit cannot be computed: revenue and both lengths must be above zero."
+    if (revenue_low > revenue_high or gross_margin_low > gross_margin_high
+            or operating_expenses_low > operating_expenses_high):
+        return "Guided profit cannot be computed: a low end is above its high end."
+    if 0 < gross_margin_high <= 1:
+        return "Guided profit cannot be computed: give gross margin in percent, such as 71.5, not 0.715."
+    cases = (
+        ("Low end", revenue_low, gross_margin_low, operating_expenses_high),
+        ("Midpoint", (revenue_low + revenue_high) / 2, (gross_margin_low + gross_margin_high) / 2,
+         (operating_expenses_low + operating_expenses_high) / 2),
+        ("High end", revenue_high, gross_margin_high, operating_expenses_low),
+    )
+    lines = []
+    for name, revenue, margin, expenses in cases:
+        profit = revenue * margin / 100 - expenses
+        line = f"{name}: {revenue:g} x {margin:g}% - {expenses:g} = {profit:.2f}, {profit / revenue:.1%} of revenue"
+        if latest_operating_income > 0:
+            weekly = (profit / guided_weeks) / (latest_operating_income / latest_weeks) - 1
+            line += (f"; against the latest quarter {profit / latest_operating_income - 1:+.1%} as stated, "
+                     f"{weekly:+.1%} per week")
+        lines.append(line + ".")
+    if latest_operating_income <= 0:
+        lines.append("No growth is given: the latest quarter had no operating profit.")
+    lines.append("Low and high ends assume every guided figure lands at its worst or best together. "
+                 "Before interest, other income and tax. An implication of guidance, not guidance itself.")
+    return "\n".join(lines)
+
+
+@tool
 def get_company_filings(
     ticker: Annotated[str, InjectedState("company_of_interest")],
     trade_date: Annotated[str, InjectedState("trade_date")] = "",

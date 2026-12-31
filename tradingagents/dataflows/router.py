@@ -35,6 +35,9 @@ from tradingagents.dataflows.vendors.sec_filings import (
 from tradingagents.dataflows.vendors.sec_reports import (
     get_periodic_report as get_sec_periodic_report,
 )
+from tradingagents.dataflows.vendors.yahoo.estimates import (
+    get_analyst_estimates as get_yfinance_analyst_estimates,
+)
 from tradingagents.dataflows.vendors.yahoo.fundamentals import (
     get_balance_sheet as get_yfinance_balance_sheet,
     get_cashflow as get_yfinance_cashflow,
@@ -91,6 +94,12 @@ TOOLS_CATEGORIES = {
             "get_periodic_report",
         ]
     },
+    "analyst_estimates": {
+        "description": "Analysts' EPS and revenue estimates and their revisions",
+        "tools": [
+            "get_analyst_estimates",
+        ]
+    },
     "news_data": {
         "description": "News and insider data",
         "tools": [
@@ -119,7 +128,7 @@ TOOLS_CATEGORIES = {
 # key, or a network blip should not crash an analysis over flavour data). Core
 # categories (prices, fundamentals, news) still raise so a broken primary is loud.
 OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets", "earnings_releases", "company_filings",
-                       "periodic_reports"}
+                       "periodic_reports", "analyst_estimates"}
 
 # Mapping of methods to their vendor-specific implementations
 VENDOR_METHODS = {
@@ -164,6 +173,10 @@ VENDOR_METHODS = {
     # periodic_reports
     "get_periodic_report": {
         "sec_edgar": get_sec_periodic_report,
+    },
+    # analyst_estimates
+    "get_analyst_estimates": {
+        "yfinance": get_yfinance_analyst_estimates,
     },
     # news_data
     "get_news": {
