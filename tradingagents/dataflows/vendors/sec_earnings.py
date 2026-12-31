@@ -216,6 +216,7 @@ def get_earnings_release(ticker: str, as_of_date: str | None = None) -> str:
         f"# Latest earnings release for {ticker.upper()} filed on or before {as_of_date}\n"
         f"# Filed {latest['filed']}, {age} days before the analysis date. Source: {link}\n"
         f"# Results filings, newest first: {', '.join(f['filed'] for f in filings)}\n"
+        f"# True as of the filing date only: executives, plans or guidance may have changed since.\n"
         f"# The next earnings date is not in this data. Any date inferred from the list is an estimate.\n\n"
         + _shorten(text) + "\n"
     )
