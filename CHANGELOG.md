@@ -11,6 +11,7 @@ Changes that need action when upgrading are listed under "Upgrading from" in the
 ### Added
 
 - The Fundamentals Analyst reads the company's latest earnings release from SEC EDGAR, as of the run date, and reports its guidance against the latest quarter. (`get_earnings_release`, `earnings_releases` in `data_vendors`)
+- The News Analyst reads the events the company reported to SEC over the 90 days before the run date, such as executive changes and deals. (`get_company_filings`, `company_filings` in `data_vendors`)
 
 ## [0.7.1] — 2026-10-27
 

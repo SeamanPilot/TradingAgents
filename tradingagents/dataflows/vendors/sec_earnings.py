@@ -9,6 +9,7 @@ and a past run reads the release that was public then, guidance included.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from datetime import date, datetime
 from html.parser import HTMLParser
 
@@ -34,6 +35,9 @@ _KEEP = re.compile(r"\b(outlook|guidance|expects?|expected|free cash flow)\b", r
 
 _BLOCKS = {"p", "div", "br", "tr", "table", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6"}
 
+# "ix:header" holds an inline XBRL filing's machine data, which a browser hides.
+_HIDDEN = {"script", "style", "ix:header"}
+
 
 class _Text(HTMLParser):
     """An exhibit as plain text, a table row to a line."""
@@ -52,7 +56,7 @@ class _Text(HTMLParser):
             self.lines.append(text)
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style"):
+        if tag in _HIDDEN:
             self._skip += 1
         elif tag == "tr":
             self._flush()
@@ -67,7 +71,7 @@ class _Text(HTMLParser):
                 self._line.append(" ")
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style"):
+        if tag in _HIDDEN:
             self._skip = max(0, self._skip - 1)
         elif tag in ("td", "th") and self._cells is not None:
             self._cells.append(" ".join("".join(self._line).split()))
@@ -145,29 +149,40 @@ def _release_link(index_html: str) -> str | None:
     return _SEC_HOST + link if link else None
 
 
-def _results_filings(cik: str, as_of_date: str) -> list[dict]:
-    """The company's 8-Ks reporting results, filed by the date, newest first."""
-    found: list[dict] = []
-
-    def collect(table: dict) -> None:
-        for form, filed, items, accession in zip(
-            table.get("form", []), table.get("filingDate", []),
-            table.get("items", []), table.get("accessionNumber", []), strict=False,
-        ):
-            if form == "8-K" and filed <= as_of_date and _RESULTS_ITEM in (items or "").split(","):
-                found.append({"filed": filed, "accession": accession})
-
+def _filing_tables(cik: str, as_of_date: str, since: str = "") -> Iterator[dict]:
+    """The company's filing lists that can reach into the period, newest first."""
     name = f"CIK{cik}.json"
     filings = sec_edgar._cached_json(
         _SUBMISSIONS_URL.format(name=name), f"submissions-{name}", _LIST_TTL_SECONDS,
     ).get("filings") or {}
-    collect(filings.get("recent") or {})
+    yield filings.get("recent") or {}
     # The main list holds the latest filings only; a run far in the past needs older pages.
     for page in sorted(filings.get("files") or [], key=lambda p: p.get("filingTo", ""), reverse=True):
+        if page.get("filingFrom", "") <= as_of_date and page.get("filingTo", "9999") >= since:
+            yield sec_edgar._cached_json(_SUBMISSIONS_URL.format(name=page["name"]), page["name"])
+
+
+def _rows(table: dict) -> Iterator[dict]:
+    """A filing list, which EDGAR serves by column, as one record per filing."""
+    forms = table.get("form", [])
+    blank = [""] * len(forms)
+    for form, filed, items, accession, event, document in zip(
+        forms, table.get("filingDate", []), table.get("items") or blank,
+        table.get("accessionNumber", []), table.get("reportDate") or blank,
+        table.get("primaryDocument") or blank, strict=False,
+    ):
+        yield {"form": form, "filed": filed, "items": items or "", "accession": accession,
+               "event": event or "", "document": document or ""}
+
+
+def _results_filings(cik: str, as_of_date: str) -> list[dict]:
+    """The company's 8-Ks reporting results, filed by the date, newest first."""
+    found: list[dict] = []
+    for table in _filing_tables(cik, as_of_date):
+        found += [f for f in _rows(table) if f["form"] == "8-K" and f["filed"] <= as_of_date
+                  and _RESULTS_ITEM in f["items"].split(",")]
         if len(found) >= _HISTORY:
             break
-        if page.get("filingFrom", "") <= as_of_date:
-            collect(sec_edgar._cached_json(_SUBMISSIONS_URL.format(name=page["name"]), page["name"]))
     return sorted(found, key=lambda f: f["filed"], reverse=True)[:_HISTORY]
 
 
