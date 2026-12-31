@@ -71,6 +71,7 @@ def test_the_release_is_served_with_its_guidance_and_dates(edgar):
     out = sec_earnings.get_earnings_release("NVDA", "2026-12-30")
 
     assert "Filed 2026-11-17, 43 days before" in out
+    assert "True as of the filing date only" in out
     assert "/000104581026000088/pr.htm" in out                     # exhibit 99.1, not 99.2
     assert "Outlook for the fourth quarter:\nRevenue is expected to be $130.0 billion, plus or minus 3%." in out
     assert "Gross margin | 74.8%\nFree cash flow | $43,777" in out

@@ -185,6 +185,22 @@ def get_earnings_release(
 
 
 @tool
+def get_company_filings(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """
+    Retrieve the events the company reported to SEC in the 90 days up to the
+    analysis date: executive changes, mergers, large agreements, impairments,
+    restatements and the like. US filers only.
+    Uses the configured company_filings vendor.
+    Returns:
+        str: The event reports, oldest first, each headed by its filing date
+    """
+    return route_to_vendor("get_company_filings", ticker, trade_date or None)
+
+
+@tool
 def get_news(
     ticker: Annotated[str, InjectedState("company_of_interest")],
     start_date: Annotated[str, "Start date in yyyy-mm-dd format"],
