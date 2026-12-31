@@ -5,6 +5,7 @@ from tradingagents.agents.context import get_instrument_context_from_state, get_
 from tradingagents.agents.tools import (
     get_balance_sheet,
     get_cashflow,
+    get_earnings_release,
     get_fundamentals,
     get_income_statement,
     get_insider_transactions,
@@ -16,6 +17,7 @@ TOOLS = (
     get_balance_sheet,
     get_cashflow,
     get_income_statement,
+    get_earnings_release,
     get_insider_transactions,
 )
 
@@ -28,7 +30,9 @@ def create_fundamentals_analyst(llm):
         system_message = (
             "You are a researcher tasked with analyzing fundamental information over the past week about a company. Please write a comprehensive report of the company's fundamental information such as financial documents, company profile, basic company financials, and company financial history to gain a full view of the company's fundamental information to inform traders. Make sure to include as much detail as possible. Provide specific, actionable insights with supporting evidence to help traders make informed decisions."
             + " Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."
-            + " Use the available tools: `get_fundamentals` for comprehensive company analysis, `get_balance_sheet`, `get_cashflow`, and `get_income_statement` for specific financial statements, and `get_insider_transactions` for recent insider buying and selling."
+            + " Use the available tools: `get_fundamentals` for comprehensive company analysis, `get_balance_sheet`, `get_cashflow`, and `get_income_statement` for specific financial statements, `get_earnings_release` for the company's latest release and guidance, and `get_insider_transactions` for recent insider buying and selling."
+            + " Always call `get_earnings_release`. Include a section titled 'Company Guidance' that quotes the guided figures with their range and the release's filing date, compares each with the latest reported quarter (state the growth or margin change it implies, and note any difference in the length of the periods), and says whether the guidance points to acceleration or slowdown. If the release gives no guidance, or none could be retrieved, say so there; never infer guidance."
+            + " Where the release and another tool give different figures for the same item and period, use the release and note the difference. Do not state a next earnings date as fact unless a source gives it."
             + get_language_instruction()
         )
 
