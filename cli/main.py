@@ -1,5 +1,6 @@
 import sys
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -10,9 +11,11 @@ from cli.models import AnalystType, AssetType
 from cli.prompts import filter_analysts_for_asset_type, parse_analysts
 from cli.run import run_analysis
 from tradingagents.backtest import iter_grid, run_backtest, summarize
+from tradingagents.dataflows.symbols import safe_ticker_component
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.llm_clients.openai_client import SIGNED_IN_PROVIDERS
 from tradingagents.portfolio import load_portfolio
+from tradingagents.scoring import score_log
 
 # prompt_toolkit's win32 output module is importable only on Windows (it asserts
 # the platform at import time), so gate on the platform rather than catching the
@@ -158,6 +161,30 @@ def backtest(
         console.print(f"[yellow]failed:[/yellow] {ticker} {date}: {reason}")
     for ticker, reason in result.settlement_failures:
         console.print(f"[yellow]unsettled:[/yellow] {ticker}: {reason}")
+
+
+@app.command()
+def score(
+    run_id: str = typer.Option(
+        None, "--run-id", help="Score a backtest's log; omit for the log of your own runs"
+    ),
+    days: str = typer.Option("5,20,60", "--days", help="Comma-separated windows, in trading days"),
+    csv: str = typer.Option(None, "--csv", help="Also write each scored rating to this file"),
+):
+    """Score logged ratings against later prices. Calls no model, so it costs nothing."""
+
+    try:
+        log = (Path(DEFAULT_CONFIG["results_dir"]) / "backtest" / safe_ticker_component(run_id)
+               / "trading_memory.md" if run_id else Path(DEFAULT_CONFIG["memory_log_path"]))
+        result = score_log(log, DEFAULT_CONFIG, [int(d) for d in days.split(",") if d.strip()])
+        if csv:
+            result.write_csv(csv)
+    except (ValueError, OSError) as exc:
+        console.print(f"[red]{escape(str(exc))}[/red]")
+        raise typer.Exit(code=1) from None
+    console.print(result.render(), markup=False, highlight=False)
+    for ticker, date, reason in result.failures:
+        console.print(f"[yellow]no prices:[/yellow] {ticker} {date}: {escape(reason)}")
 
 
 # The plans `login` and `logout` take: the providers signed in to, not keyed.
