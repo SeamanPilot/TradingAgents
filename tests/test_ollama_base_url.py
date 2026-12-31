@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-import pytest
+from tradingagents.llm_clients import create_llm_client
 
 # Rich colorizes console output and highlights numbers and URLs, which splits
 # asserted substrings with escape codes ("port \x1b[1;33m11434"). Whether it
@@ -60,24 +60,17 @@ def test_resolver_does_not_affect_other_providers(monkeypatch):
 def test_client_get_llm_picks_up_env(monkeypatch):
     """End-to-end: OllamaClient.get_llm() respects OLLAMA_BASE_URL."""
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://my-ollama:11434/v1")
-    mod = _client_module()
-    client = mod.OpenAIClient(model="llama3.1", provider="ollama")
-    llm = client.get_llm()
-    assert "my-ollama" in str(llm.openai_api_base)
+    llm = create_llm_client(provider="ollama", model="llama3.1").get_llm()
+    assert llm.server_url == "http://my-ollama:11434"
 
 
 def test_explicit_base_url_overrides_env(monkeypatch):
     """An explicit base_url passed to the client wins over the env var."""
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://env-set:11434/v1")
-    mod = _client_module()
-    client = mod.OpenAIClient(
-        model="llama3.1",
-        provider="ollama",
-        base_url="http://explicit:11434/v1",
-    )
-    llm = client.get_llm()
-    assert "explicit" in str(llm.openai_api_base)
-    assert "env-set" not in str(llm.openai_api_base)
+    llm = create_llm_client(
+        provider="ollama", model="llama3.1", base_url="http://explicit:11434/v1"
+    ).get_llm()
+    assert llm.server_url == "http://explicit:11434"
 
 
 # ---- confirm_ollama_endpoint UX -------------------------------------------
@@ -147,28 +140,3 @@ def test_ollama_offers_custom_model_id():
         assert "custom" in values, f"Ollama {mode!r} missing 'custom' option: {entries}"
         # Custom option is last so it doesn't push the curated defaults off-screen
         assert values[-1] == "custom", f"'custom' should be last entry: {values}"
-
-
-@pytest.mark.unit
-def test_structured_output_suppresses_object_tool_choice(monkeypatch):
-    """Ollama rejects the object-form tool_choice like other local servers
-    (#1062), and a local model ID has no capability entry saying otherwise, so
-    it takes the same client as the generic local endpoint."""
-    from langchain_openai import ChatOpenAI
-    from pydantic import BaseModel
-
-    from tradingagents.llm_clients import create_llm_client
-
-    class Schema(BaseModel):
-        x: int
-
-    captured = {}
-    monkeypatch.setattr(
-        ChatOpenAI,
-        "with_structured_output",
-        lambda self, schema, method=None, **kw: captured.update({"method": method, **kw}) or "BOUND",
-    )
-
-    create_llm_client(provider="ollama", model="qwen3:30b").get_llm().with_structured_output(Schema)
-
-    assert captured["tool_choice"] is None
