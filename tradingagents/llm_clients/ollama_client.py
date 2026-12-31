@@ -61,7 +61,8 @@ class GuardedChatOllama(ChatOllama):
         window = f"the {self.num_ctx:,}-token window" if self.num_ctx else "the model's window"
         return OllamaContextError(
             f"{self.model}: {detail} {window}. Stopped instead of using cut text. "
-            "Set TRADINGAGENTS_OLLAMA_NUM_CTX higher and run again."
+            "Set TRADINGAGENTS_OLLAMA_NUM_CTX higher and run again; "
+            "a run started with --checkpoint resumes where it stopped."
         )
 
     def _create_chat_stream(self, messages, stop=None, **kwargs):
