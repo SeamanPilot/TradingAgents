@@ -1,5 +1,6 @@
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from langchain_anthropic import ChatAnthropic
 
@@ -46,6 +47,12 @@ class NormalizedChatAnthropic(ChatAnthropic):
     list of typed blocks. This normalizes to string for consistent
     downstream handling.
     """
+
+    @property
+    def caches_prompts(self) -> bool:
+        """Whether agents may mark text for caching: only on Anthropic's own API,
+        since a gateway at another address may refuse the field."""
+        return urlsplit(self.anthropic_api_url or "").hostname == "api.anthropic.com"
 
     def invoke(self, input, config=None, **kwargs):
         return normalize_content(super().invoke(input, config, **kwargs))
