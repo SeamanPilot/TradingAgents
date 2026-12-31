@@ -77,3 +77,10 @@ def test_income_figures_without_a_stated_reporting_currency_are_printed_bare():
     out = _fundamentals({"longName": "X", "currency": "USD", "marketCap": 1000, "totalRevenue": 50})
 
     assert "Market Cap: 1000 USD" in out and "Revenue (TTM): 50\n" in out + "\n"
+
+
+@pytest.mark.unit
+def test_yahoos_own_free_cash_flow_is_not_served():
+    """It read $77B over twelve months for a company that reported $114B over nine."""
+    out = _fundamentals({"longName": "NVIDIA", "freeCashflow": 77_300_000_000})
+    assert "NVIDIA" in out and "Free Cash Flow" not in out
