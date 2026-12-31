@@ -201,6 +201,31 @@ def report_or_absent(text: str, source: str) -> str:
     return f"(No {source} report in this run: it is not available, not an empty finding.)"
 
 
+def shared_reports(state: Mapping[str, Any]) -> str:
+    """The instrument and the four analyst reports, as every debater reads them.
+
+    It opens each debater's prompt and must be the same text for all five, so
+    that the first call's cached copy serves the other four. Nothing that depends
+    on the speaker or the round belongs here.
+    """
+    fundamentals_label = (
+        "Company fundamentals report"
+        if state.get("asset_type", "stock") == "stock"
+        else "Asset fundamentals report (may be unavailable for crypto)"
+    )
+    return f"""Analyst reports for the debate:
+
+{get_instrument_context_from_state(state)}
+Market research report: {report_or_absent(state["market_report"], "market")}
+Social media sentiment report: {report_or_absent(state["sentiment_report"], "sentiment")}
+Latest world affairs news: {report_or_absent(state["news_report"], "news")}
+{fundamentals_label}: {report_or_absent(state["fundamentals_report"], "fundamentals")}
+
+---
+
+"""
+
+
 def get_portfolio_context_from_state(state: Mapping[str, Any]) -> str:
     """Return the caller's portfolio block, or a notice that none was given.
 
