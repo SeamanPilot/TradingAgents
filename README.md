@@ -319,7 +319,7 @@ The Fundamentals Analyst reads the company's latest earnings release, taken from
 
 ### Company events
 
-The News Analyst reads the 8-K event reports the company filed with the SEC in the 90 days before the run date, such as executive changes, deals and impairments, because news feeds reach back only about a week. A run dated in the past reads what was on file that day. Foreign companies report on Form 6-K, which is listed by date but not read.
+The News Analyst reads the 8-K event reports and late-filing notices the company filed with the SEC in the 90 days before the run date, such as executive changes, deals and impairments, because news feeds reach back only about a week. A run dated in the past reads what was on file that day. Foreign companies report on Form 6-K, which is listed by date but not read.
 
 ### Current holdings
 

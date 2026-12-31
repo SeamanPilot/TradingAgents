@@ -51,17 +51,22 @@ _NOT_READ = {"2.02", "9.01"}
 _MAX_READ = 12
 _MAX_LISTED = 40
 _MAX_BODY_CHARS = 3_500
-_MAX_EXHIBIT_CHARS = 2_500
+_MAX_EXHIBIT_CHARS = 6_000
+
+# A company that cannot file its accounts on time must say so, and why.
+_LATE_FORMS = {"NT 10-K", "NT 10-Q", "NT 20-F"}
+_READ_FORMS = {"8-K", "8-K/A"} | _LATE_FORMS
 
 # Other forms that mark an event. Listed by date only.
 _OTHER_FORMS = {
-    "10-K", "10-Q", "20-F", "40-F", "6-K", "NT 10-K", "NT 10-Q", "10-K/A", "10-Q/A",
+    "10-K", "10-Q", "20-F", "40-F", "6-K", "10-K/A", "10-Q/A",
     "S-4", "F-4", "PREM14A", "DEFM14A", "SC TO-T", "SC TO-I", "SC 14D9", "SC 13E3",
     "SC 13D", "SCHEDULE 13D", "25", "25-NSE", "15-12G", "15-12B",
 }
 _MAX_OTHER = 20
 
 _FIRST_ITEM = re.compile(r"^item\s*\d\.\d\d", re.IGNORECASE)
+_REASON = re.compile(r"^part\s*iii\b", re.IGNORECASE)      # of a late-filing notice
 _END = re.compile(r"^(item\s*9\.01|signatures?\W*$|pursuant to the requirements of the securities exchange act)",
                   re.IGNORECASE)
 
@@ -84,7 +89,8 @@ def _items(filing: dict) -> list[str]:
 def _to_read(filings: list[dict]) -> set[str]:
     """The accession numbers worth reading: major events first, then the newest."""
     readable = [f for f in filings if not _items(f) or set(_items(f)) - _NOT_READ]
-    readable.sort(key=lambda f: not _MAJOR.intersection(_items(f)))    # stable: newest first within each
+    # Newest first within each group: the sort is stable.
+    readable.sort(key=lambda f: not (f["form"] in _LATE_FORMS or _MAJOR.intersection(_items(f))))
     return {f["accession"] for f in readable[:_MAX_READ]}
 
 
@@ -106,13 +112,21 @@ def _body(text: str) -> str:
     return "\n".join(lines[start:end])
 
 
+def _reason(text: str) -> str:
+    """A late-filing notice from its reason on, else whole; the form itself is boilerplate."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if _REASON.match(line)), 0)
+    return "\n".join(lines[start:])
+
+
 def _read(cik: str, filing: dict) -> str:
     """The text of one 8-K, with the start of its press release if it has one."""
     folder = filing["accession"].replace("-", "")
     parts = []
     try:
         url = _DOCUMENT_URL.format(cik=int(cik), folder=folder, name=filing["document"])
-        body = _body(sec_earnings._to_text(sec_edgar._fetch_text(url))) if filing["document"] else ""
+        extract = _reason if filing["form"] in _LATE_FORMS else _body
+        body = extract(sec_earnings._to_text(sec_edgar._fetch_text(url))) if filing["document"] else ""
         if body:
             parts.append(_cut(body, _MAX_BODY_CHARS))
         if "2.02" not in _items(filing):
@@ -129,13 +143,15 @@ def _read(cik: str, filing: dict) -> str:
 
 
 def _heading(filing: dict) -> str:
+    if filing["form"] in _LATE_FORMS:
+        return f"Filed {filing['filed']} ({filing['form']}): Notice that a periodic report is late"
     names = [f"{item} {_ITEMS.get(item, 'Other item')}" for item in _items(filing) if item != "9.01"]
     event = f", event dated {filing['event']}" if filing["event"] else ""
     return f"Filed {filing['filed']} ({filing['form']}{event}): {'; '.join(names) or 'no item given'}"
 
 
 def get_company_filings(ticker: str, as_of_date: str | None = None) -> str:
-    """The company's 8-Ks from the 90 days up to ``as_of_date``, oldest first."""
+    """The company's 8-Ks and late-filing notices from the 90 days up to ``as_of_date``, oldest first."""
     as_of_date = as_of_date or datetime.now().strftime("%Y-%m-%d")
     since = (date.fromisoformat(as_of_date) - timedelta(days=_WINDOW_DAYS)).isoformat()
     cik = sec_edgar.cik_for(ticker)
@@ -144,7 +160,7 @@ def get_company_filings(ticker: str, as_of_date: str | None = None) -> str:
                 f"Company events are unavailable here, which does not mean there were none.")
 
     filings = _filings(cik, since, as_of_date)
-    reports = [f for f in filings if f["form"] in ("8-K", "8-K/A")]
+    reports = [f for f in filings if f["form"] in _READ_FORMS]
     others = [f for f in filings if f["form"] in _OTHER_FORMS]
     read = _to_read(reports)
     # Whatever is read is shown; the rest of the list gives way to it.
@@ -168,10 +184,10 @@ def get_company_filings(ticker: str, as_of_date: str | None = None) -> str:
         else:
             out.append("[Listed only, not read.]")
         out.append("")
-    if not reports:
+    if not any(f["form"].startswith("8-K") for f in reports):
         out += ["No 8-K event report in this period. Foreign companies report events on Form 6-K instead.", ""]
     if len(unread) > room:
-        out += [f"{len(unread) - room} older, lower-priority 8-Ks are not listed.", ""]
+        out += [f"{len(unread) - room} older, lower-priority filings are not listed.", ""]
     if others:
         listed = ", ".join(f"{f['form']} ({f['filed']})" for f in others[:_MAX_OTHER])
         more = f", and {len(others) - _MAX_OTHER} older" if len(others) > _MAX_OTHER else ""

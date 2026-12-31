@@ -102,7 +102,7 @@ def test_routine_filings_do_not_crowd_out_a_major_event(edgar):
     out = sec_filings.get_company_filings("NVDA", "2026-12-30")
     assert "The chief executive resigned." in out
     assert out.count("## Filed") == sec_filings._MAX_LISTED
-    assert "21 older, lower-priority 8-Ks are not listed." in out
+    assert "21 older, lower-priority filings are not listed." in out
 
 
 @pytest.mark.unit
@@ -110,6 +110,15 @@ def test_an_unreadable_filing_is_named_and_the_rest_are_served(edgar):
     del edgar["pages"]["d4.htm"]
     out = sec_filings.get_company_filings("NVDA", "2026-12-30")
     assert "resigned" in out and "Filed 2026-11-23" in out and "could not be read" in out
+
+
+@pytest.mark.unit
+def test_a_late_filing_notice_is_read_from_its_reason(edgar):
+    edgar["rows"].insert(0, _row("NT 10-Q", "2026-12-04", "", 5))
+    edgar["pages"]["d5.htm"] = "<p>FORM 12b-25</p><p>PART III \u2014 NARRATIVE</p><p>The review needs more time.</p>"
+    out = sec_filings.get_company_filings("NVDA", "2026-12-30")
+    assert "Filed 2026-12-04 (NT 10-Q): Notice that a periodic report is late\nPART III" in out
+    assert "The review needs more time." in out and "12b-25" not in out
 
 
 @pytest.mark.unit
