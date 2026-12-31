@@ -250,9 +250,27 @@ class PortfolioDecision(BaseModel):
             "incorporate them; otherwise rely solely on the current analysis."
         ),
     )
+    valuation_assumption: str | None = Field(
+        default=None,
+        description=(
+            "What the valuation rests on, in one or two sentences. If it uses a "
+            "forward P/E: the fiscal year, the profit growth it assumes, and the "
+            "P/E on the lowest estimate. Omit it if no valuation was used."
+        ),
+    )
     price_target: float | None = Field(
         default=None,
-        description="Optional target price in the instrument's quote currency.",
+        description=(
+            "Optional target price in the instrument's quote currency. Omit it "
+            "unless target_basis can say how it was reached."
+        ),
+    )
+    target_basis: str | None = Field(
+        default=None,
+        description=(
+            "How the price target was reached: the EPS and multiple used, or the "
+            "chart level it sits at, and the upside to it against the loss at the stop."
+        ),
     )
     time_horizon: str | None = Field(
         default=None,
@@ -280,10 +298,13 @@ def render_pm_decision(decision: PortfolioDecision) -> str:
         "",
         f"**Investment Thesis**: {decision.investment_thesis}",
     ]
+    parts.extend(["", f"**Valuation Assumption**: {decision.valuation_assumption or 'not provided'}"])
     # Named even when absent: a missing line reads as a field nobody asked for,
     # so a reader cannot tell "no target" from "target not reported".
     target = decision.price_target if decision.price_target is not None else "not provided"
     parts.extend(["", f"**Price Target**: {target}"])
+    if decision.price_target is not None:
+        parts.extend(["", f"**Target Basis**: {decision.target_basis or 'not provided'}"])
     parts.extend(["", f"**Time Horizon**: {decision.time_horizon or 'not provided'}"])
     return "\n".join(parts)
 

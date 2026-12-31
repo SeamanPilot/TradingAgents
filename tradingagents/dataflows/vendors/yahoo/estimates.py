@@ -83,8 +83,10 @@ def _changes(trend, revisions, periods: dict) -> str:
                      _growth(now, before),
                      _count(_value(revisions, period, "upLast30days")),
                      _count(_value(revisions, period, "downLast30days"))])
-    return _table(["Period", "90 days ago", "60 days ago", "30 days ago", "7 days ago", "Now",
-                   "Change", "Raised, 30 days", "Cut, 30 days"], rows) if rows else ""
+    return (_table(["Period", "90 days ago", "60 days ago", "30 days ago", "7 days ago", "Now",
+                   "Change", "Raised, 30 days", "Cut, 30 days"], rows)
+            + "\n\nRaised and cut count revisions. They are not a share of the analysts, "
+            "whose number is in the EPS table.") if rows else ""
 
 
 def _multiples(frame, periods: dict, info: dict) -> str:
