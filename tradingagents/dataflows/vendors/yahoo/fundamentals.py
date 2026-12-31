@@ -89,7 +89,9 @@ def get_fundamentals(
          else f"{debt_to_equity}% ({debt_to_equity / 100:.2f}x)"),
         ("Current Ratio", info.get("currentRatio")),
         ("Book Value", money("bookValue", main)),
-        ("Free Cash Flow", money("freeCashflow", reported)),
+        # Yahoo's freeCashflow is left out: it is not operating cash flow less
+        # capital spending, and came to less over twelve months than NVIDIA
+        # reported for nine of them. The cash flow statement has the real figures.
     ]
 
     lines = [f"{label}: {v}" for label, v in fields if v is not None]
