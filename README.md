@@ -317,6 +317,8 @@ It covers companies that file with the SEC, including foreign companies listed i
 
 The Fundamentals Analyst reads the company's latest earnings release, taken from the 8-K it was filed with, and reports the company's own guidance against the latest quarter. A run dated in the past reads the release on file that day. It covers companies that report results on an 8-K; for others, and for companies that give no guidance, the report says so.
 
+The analyst also reads the legal, risk and internal controls sections of the latest 10-Q or 10-K, and compares periods of different length per week, so that a quarter with an extra week does not pass for faster growth.
+
 ### Company events
 
 The News Analyst reads the 8-K event reports and late-filing notices the company filed with the SEC in the 90 days before the run date, such as executive changes, deals and impairments, because news feeds reach back only about a week. A run dated in the past reads what was on file that day. Foreign companies report on Form 6-K, which is listed by date but not read.

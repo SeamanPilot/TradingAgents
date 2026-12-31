@@ -45,7 +45,7 @@ INDEX = ("<table><tr><td>2</td><td>PR</td><td><a href='/Archives/edgar/data/1045
 def edgar(monkeypatch, tmp_path):
     """EDGAR offline; returns the filing rows and pages, to edit."""
     monkeypatch.setattr(sec_edgar, "get_config", lambda: {"data_cache_dir": str(tmp_path)})
-    site = {"rows": list(ROWS), "older": [], "fetched": [], "pages": {
+    site = {"rows": list(ROWS), "older": [], "cache": tmp_path, "fetched": [], "pages": {
         "d1.htm": _page("The chief executive resigned."),
         "d4.htm": _page("The board reinstated the chief executive."),
         "-index.htm": INDEX, "pr.htm": "<p>Press release text.</p>"}}
@@ -113,12 +113,20 @@ def test_an_unreadable_filing_is_named_and_the_rest_are_served(edgar):
 
 
 @pytest.mark.unit
-def test_a_late_filing_notice_is_read_from_its_reason(edgar):
+def test_a_late_filing_notice_is_read_with_whether_the_report_came(edgar):
     edgar["rows"].insert(0, _row("NT 10-Q", "2026-12-04", "", 5))
     edgar["pages"]["d5.htm"] = "<p>FORM 12b-25</p><p>PART III \u2014 NARRATIVE</p><p>The review needs more time.</p>"
     out = sec_filings.get_company_filings("NVDA", "2026-12-30")
     assert "Filed 2026-12-04 (NT 10-Q): Notice that a periodic report is late\nPART III" in out
     assert "The review needs more time." in out and "12b-25" not in out
+    assert "[No 10-Q filed since, as of the analysis date.]" in out
+
+    edgar["rows"].insert(0, _row("10-Q", "2026-12-09", "", 6))
+    # A 10-Q filed the same hour is served only once the cached list is stale.
+    for cached in edgar["cache"].glob("sec_edgar/submissions-*"):
+        cached.unlink()
+    assert "filed on 2026-12-09. It is no longer pending." in sec_filings.get_company_filings("NVDA", "2026-12-30")
+    assert "[No 10-Q filed since" in sec_filings.get_company_filings("NVDA", "2026-12-08")
 
 
 @pytest.mark.unit

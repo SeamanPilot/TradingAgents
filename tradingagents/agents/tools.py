@@ -185,6 +185,43 @@ def get_earnings_release(
 
 
 @tool
+def get_periodic_report(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """
+    Retrieve the legal, risk factor and internal controls sections of the
+    company's latest 10-Q or 10-K as of the analysis date. US filers only.
+    Uses the configured periodic_reports vendor.
+    Returns:
+        str: The sections, headed by the report's filing date and source
+    """
+    return route_to_vendor("get_periodic_report", ticker, trade_date or None)
+
+
+@tool
+def compare_period_growth(
+    earlier_value: Annotated[float, "The earlier period's figure, e.g. reported revenue"],
+    earlier_weeks: Annotated[float, "Weeks in the earlier period, usually 13 for a quarter"],
+    later_value: Annotated[float, "The later period's figure in the same unit, e.g. guided revenue"],
+    later_weeks: Annotated[float, "Weeks in the later period, 14 for a quarter with an extra week"],
+) -> str:
+    """
+    Compute growth between two periods of different length, as stated and per
+    week. A longer period inflates growth as stated. For revenue, expenses and
+    other flows; not for margins or balances.
+    Returns:
+        str: Growth as stated and growth per week
+    """
+    if min(earlier_value, earlier_weeks, later_weeks) <= 0:
+        return "Growth cannot be computed: the earlier figure and both lengths must be above zero."
+    stated = later_value / earlier_value - 1
+    weekly = (later_value / later_weeks) / (earlier_value / earlier_weeks) - 1
+    return (f"Growth as stated: {stated:+.1%} ({earlier_value:g} over {earlier_weeks:g} weeks to "
+            f"{later_value:g} over {later_weeks:g} weeks). Growth per week: {weekly:+.1%}.")
+
+
+@tool
 def get_company_filings(
     ticker: Annotated[str, InjectedState("company_of_interest")],
     trade_date: Annotated[str, InjectedState("trade_date")] = "",

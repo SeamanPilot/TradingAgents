@@ -3,12 +3,14 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from tradingagents.agents.analysts.turn import take_turn
 from tradingagents.agents.context import get_instrument_context_from_state, get_language_instruction
 from tradingagents.agents.tools import (
+    compare_period_growth,
     get_balance_sheet,
     get_cashflow,
     get_earnings_release,
     get_fundamentals,
     get_income_statement,
     get_insider_transactions,
+    get_periodic_report,
 )
 
 # The tools this analyst is offered; its tool node is built from the same tuple.
@@ -18,6 +20,8 @@ TOOLS = (
     get_cashflow,
     get_income_statement,
     get_earnings_release,
+    get_periodic_report,
+    compare_period_growth,
     get_insider_transactions,
 )
 
@@ -30,8 +34,10 @@ def create_fundamentals_analyst(llm):
         system_message = (
             "You are a researcher tasked with analyzing fundamental information over the past week about a company. Please write a comprehensive report of the company's fundamental information such as financial documents, company profile, basic company financials, and company financial history to gain a full view of the company's fundamental information to inform traders. Make sure to include as much detail as possible. Provide specific, actionable insights with supporting evidence to help traders make informed decisions."
             + " Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."
-            + " Use the available tools: `get_fundamentals` for comprehensive company analysis, `get_balance_sheet`, `get_cashflow`, and `get_income_statement` for specific financial statements, `get_earnings_release` for the company's latest release and guidance, and `get_insider_transactions` for recent insider buying and selling."
-            + " Always call `get_earnings_release`. Include a section titled 'Company Guidance' that quotes the guided figures with their range and the release's filing date, compares each with the latest reported quarter (state the growth or margin change it implies, and note any difference in the length of the periods), and says whether the guidance points to acceleration or slowdown. If the release gives no guidance, or none could be retrieved, say so there; never infer guidance."
+            + " Use the available tools: `get_fundamentals` for comprehensive company analysis, `get_balance_sheet`, `get_cashflow`, and `get_income_statement` for specific financial statements, `get_earnings_release` for the company's latest release and guidance, `get_periodic_report` for the legal, risk and controls sections of its latest 10-Q or 10-K, `compare_period_growth` for growth between periods of different length, and `get_insider_transactions` for recent insider buying and selling."
+            + " Always call `get_earnings_release` and `get_periodic_report`. Include a section titled 'Company Guidance' that quotes the guided figures with their range and the release's filing date, compares each with the latest reported quarter (state the growth or margin change it implies), and says whether the guidance points to acceleration or slowdown. If the two periods differ in length, such as a quarter with an extra week, call `compare_period_growth` and lead with growth per week, giving growth as stated beside it. Compare with a year earlier only against the same quarter of the prior year. If the release gives no guidance, or none could be retrieved, say so there; never infer guidance."
+            + " Include a section titled 'Legal, Risk and Controls' that gives the filing date of the latest 10-Q or 10-K and what it discloses on lawsuits, investigations, possible penalties, internal control weaknesses and new risks, with any amount or likelihood the company states. A report that has been filed is not pending. If a section could not be retrieved, say so; never infer that nothing was disclosed."
+            + " A release is true as of its filing date. Where events reported since then differ, such as who is chief executive, state the later position as current."
             + " Where the release and another tool give different figures for the same item and period, use the release and note the difference. Do not state a next earnings date as fact unless a source gives it."
             + get_language_instruction()
         )
