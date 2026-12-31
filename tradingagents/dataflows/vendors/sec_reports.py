@@ -36,8 +36,8 @@ _SECTIONS = (
     ("Controls and procedures", re.compile(r"controls\s+and\s+procedures", re.IGNORECASE), False, 7_000),
     ("Legal proceedings", re.compile(r"legal\s+proceedings", re.IGNORECASE), False, 4_000),
     ("Note on contingencies and litigation",
-     re.compile(r"contingenc|litigation|legal\s+(?:matters|proceedings)", re.IGNORECASE), True, 12_000),
-    ("Risk factors", re.compile(r"risk\s+factors", re.IGNORECASE), False, 16_000),
+     re.compile(r"contingenc|litigation|legal\s+(?:matters|proceedings)", re.IGNORECASE), True, 20_000),
+    ("Risk factors", re.compile(r"risk\s+factors", re.IGNORECASE), False, 20_000),
 )
 
 
@@ -81,20 +81,37 @@ def _note_section(lines: list[str], title: re.Pattern) -> str:
     return best
 
 
+def _weight(line: str) -> int:
+    """How many different warning signs a paragraph names."""
+    return len({found.group().lower() for found in _KEEP.finditer(line)})
+
+
 def _shorten(text: str, limit: int) -> str:
+    """A section within its cap: its opening, then the paragraphs that matter most.
+
+    Taking matches in page order would spend the room on early ones, and filers
+    put lawsuits and investigations at the end of a long note.
+    """
     if len(text) <= limit:
         return text
-    kept, size, skipped = [], 0, False
-    for line in text.splitlines():
-        # A third of the room goes to the opening, the rest to the lines that matter.
-        if size + len(line) <= limit and (size < limit // 3 and not skipped or _KEEP.search(line)):
-            kept.append(line)
-            size += len(line) + 1
-        else:
-            if not skipped:
-                kept.append("[Shortened from here on: only selected paragraphs follow.]")
-            skipped = True
-    return "\n".join(kept)
+    lines = text.splitlines()
+    kept, size = set(), 0
+    for i, line in enumerate(lines):
+        if size + len(line) > limit // 5:
+            break
+        kept.add(i)
+        size += len(line) + 1
+    opening = len(kept)
+    matching = [i for i in range(opening, len(lines)) if _weight(lines[i])]
+    for i in sorted(matching, key=lambda i: -_weight(lines[i])):
+        if size + len(lines[i]) <= limit:
+            kept.add(i)
+            size += len(lines[i]) + 1
+    left_out = len(set(matching) - kept)
+    note = "[Shortened from here on: only selected paragraphs follow"
+    note += f"; {left_out} more on such matters did not fit.]" if left_out else ".]"
+    return "\n".join([lines[i] for i in range(opening)] + [note]
+                     + [lines[i] for i in sorted(kept) if i >= opening])
 
 
 def get_periodic_report(ticker: str, as_of_date: str | None = None) -> str:

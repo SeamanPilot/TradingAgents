@@ -108,7 +108,15 @@ def test_a_long_section_keeps_what_matters_and_says_it_was_cut(edgar):
     edgar["page"] = REPORT.replace("{risks}", filler + "<p>Our committee is investigating export violations.</p>")
     risks = _part(sec_reports.get_periodic_report("NVDA", "2026-12-30"), "Risk factors")
     assert "Shortened from here on" in risks and "committee is investigating" in risks
-    assert len(risks) < 17_000
+    assert len(risks) < 21_000
+
+
+@pytest.mark.unit
+def test_early_mentions_do_not_crowd_out_an_investigation_at_the_end(edgar):
+    early = "<p>We recorded an impairment on some assets.</p>" * 3000
+    edgar["page"] = REPORT.replace("{risks}", early + "<p>A subpoena came in an export control investigation.</p>")
+    risks = _part(sec_reports.get_periodic_report("NVDA", "2026-12-30"), "Risk factors")
+    assert "A subpoena came" in risks and "more on such matters did not fit" in risks
 
 
 @pytest.mark.unit
