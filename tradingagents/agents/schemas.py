@@ -45,7 +45,12 @@ def _coerce_optional_float(value):
     ("150-160") or a hedge ("around 150") would otherwise reach pydantic, fail
     validation, and discard the whole decision, losing every field the model got
     right along with the price.
+
+    A level of zero or less is a placeholder too: a small local model wrote -0.0
+    for a target it did not have.
     """
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value if value > 0 else None
     if not isinstance(value, str):
         return value
     text = value.strip()
@@ -53,9 +58,10 @@ def _coerce_optional_float(value):
         return None
     cleaned = text.replace(",", "").lstrip("$€£¥").strip()
     try:
-        return float(cleaned)
+        number = float(cleaned)
     except ValueError:
         return None
+    return number if number > 0 else None
 
 
 # ---------------------------------------------------------------------------
@@ -382,6 +388,16 @@ class SentimentReport(BaseModel):
             "with concrete evidence so every point adds new signal for the trader."
         ),
     )
+
+    @field_validator("narrative")
+    @classmethod
+    def _not_cut_off(cls, v):
+        """A model held to a JSON schema ends the text at the first quotation mark
+        it forgets to escape, often inside bold type. Refused, it is asked again
+        in free text, where a quotation mark ends nothing."""
+        if v.count("**") % 2:
+            raise ValueError("the narrative stops in the middle of bold text")
+        return v
 
 
 def render_sentiment_report(report: SentimentReport) -> str:

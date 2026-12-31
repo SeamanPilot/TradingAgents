@@ -49,6 +49,11 @@ def create_llm_client(
         from .bedrock_client import BedrockClient
         return BedrockClient(model, base_url, **kwargs)
 
+    # Ollama's OpenAI-compatible endpoint cuts long prompts without saying so.
+    if provider_lower == "ollama":
+        from .ollama_client import OllamaClient
+        return OllamaClient(model, base_url, **kwargs)
+
     from .openai_client import OpenAIClient, is_openai_compatible
     if is_openai_compatible(provider_lower):
         return OpenAIClient(model, base_url, provider=provider_lower, **kwargs)
@@ -74,16 +79,16 @@ def _coerce_max_retries(value):
     return n
 
 
-def _coerce_max_tokens(value):
-    """Validate a ``max_tokens`` value to a positive int (env vars are strings)."""
+def _coerce_max_tokens(value, name="max_tokens"):
+    """Validate a token count to a positive int (env vars are strings)."""
     if isinstance(value, bool):
-        raise ValueError(f"max_tokens must be an integer, not a boolean: {value!r}")
+        raise ValueError(f"{name} must be an integer, not a boolean: {value!r}")
     try:
         n = int(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"max_tokens must be an integer, got {value!r}") from exc
+        raise ValueError(f"{name} must be an integer, got {value!r}") from exc
     if n <= 0:
-        raise ValueError(f"max_tokens must be > 0, got {n}")
+        raise ValueError(f"{name} must be > 0, got {n}")
     return n
 
 
@@ -110,6 +115,11 @@ def build_llm_kwargs(config: dict) -> dict[str, Any]:
         effort = config.get("anthropic_effort")
         if effort:
             kwargs["effort"] = effort
+
+    elif provider == "ollama":
+        num_ctx = config.get("ollama_num_ctx")
+        if num_ctx is not None and num_ctx != "":
+            kwargs["num_ctx"] = _coerce_max_tokens(num_ctx, "ollama_num_ctx")
 
     # Sampling temperature is cross-provider: forward it whenever set.
     # float() here so a value coming from a TRADINGAGENTS_TEMPERATURE env
