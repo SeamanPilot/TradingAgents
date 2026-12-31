@@ -104,25 +104,38 @@ def _user_agent() -> str:
 
 
 
-
-def _fetch_json(url: str) -> dict:
+def _fetch(url: str) -> requests.Response:
     """Read a public EDGAR document, respecting SEC's identification rule."""
     try:
         response = requests.get(url, headers={"User-Agent": _user_agent()}, timeout=30)
         response.raise_for_status()
-        return response.json()
+        return response
     except requests.RequestException as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
         # Every failure here is "this vendor cannot serve it now", so the router
         # moves on instead of seeing a transport exception it has no rule for.
         raise VendorUnavailableError(f"SEC EDGAR request failed ({status or type(exc).__name__})") from exc
+
+
+def _fetch_text(url: str) -> str:
+    """A page as text. EDGAR often names no charset, which requests would read as Latin-1."""
+    content = _fetch(url).content
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError:
+        return content.decode("cp1252", errors="replace")
+
+
+def _fetch_json(url: str) -> dict:
+    try:
+        return _fetch(url).json()
     except ValueError as exc:
         raise VendorUnavailableError("SEC EDGAR returned an unreadable response") from exc
 
 
-def _cached_json(url: str, name: str) -> dict:
+def _cached_json(url: str, name: str, ttl: float = _CACHE_TTL_SECONDS) -> dict:
     path = Path(get_config()["data_cache_dir"]) / "sec_edgar" / name
-    if path.exists() and time.time() - path.stat().st_mtime < _CACHE_TTL_SECONDS:
+    if path.exists() and time.time() - path.stat().st_mtime < ttl:
         try:
             return json.loads(path.read_text(encoding="utf-8"))
         except ValueError:

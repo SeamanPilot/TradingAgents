@@ -169,6 +169,22 @@ def get_income_statement(
 
 
 @tool
+def get_earnings_release(
+    ticker: Annotated[str, InjectedState("company_of_interest")],
+    trade_date: Annotated[str, InjectedState("trade_date")] = "",
+) -> str:
+    """
+    Retrieve the company's latest earnings release as of the analysis date: its
+    reported results, its own guidance for the next period where it gives any,
+    and the dates of its recent releases. US filers only.
+    Uses the configured earnings_releases vendor.
+    Returns:
+        str: The text of the release, headed by its filing date and source
+    """
+    return route_to_vendor("get_earnings_release", ticker, trade_date or None)
+
+
+@tool
 def get_news(
     ticker: Annotated[str, InjectedState("company_of_interest")],
     start_date: Annotated[str, "Start date in yyyy-mm-dd format"],

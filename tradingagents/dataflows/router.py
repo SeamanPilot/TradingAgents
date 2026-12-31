@@ -21,6 +21,9 @@ from tradingagents.dataflows.vendors.fred import get_macro_data as get_fred_macr
 from tradingagents.dataflows.vendors.polymarket import (
     get_prediction_markets as get_polymarket_prediction_markets,
 )
+from tradingagents.dataflows.vendors.sec_earnings import (
+    get_earnings_release as get_sec_earnings_release,
+)
 from tradingagents.dataflows.vendors.sec_edgar import (
     get_balance_sheet as get_sec_edgar_balance_sheet,
     get_cashflow as get_sec_edgar_cashflow,
@@ -64,6 +67,12 @@ TOOLS_CATEGORIES = {
             "get_income_statement"
         ]
     },
+    "earnings_releases": {
+        "description": "Company earnings releases, with guidance",
+        "tools": [
+            "get_earnings_release",
+        ]
+    },
     "news_data": {
         "description": "News and insider data",
         "tools": [
@@ -91,7 +100,7 @@ TOOLS_CATEGORIES = {
 # sentinel instead of aborting the run (a bad LLM-supplied indicator, a missing
 # key, or a network blip should not crash an analysis over flavour data). Core
 # categories (prices, fundamentals, news) still raise so a broken primary is loud.
-OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets"}
+OPTIONAL_CATEGORIES = {"macro_data", "prediction_markets", "earnings_releases"}
 
 # Mapping of methods to their vendor-specific implementations
 VENDOR_METHODS = {
@@ -124,6 +133,10 @@ VENDOR_METHODS = {
         "alpha_vantage": get_alpha_vantage_income_statement,
         "sec_edgar": get_sec_edgar_income_statement,
         "yfinance": get_yfinance_income_statement,
+    },
+    # earnings_releases
+    "get_earnings_release": {
+        "sec_edgar": get_sec_earnings_release,
     },
     # news_data
     "get_news": {
